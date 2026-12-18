@@ -46,9 +46,9 @@ jobs:
         repository: ${{github.event.pull_request.head.repo.full_name}}
         
     - name: Setup .NET
-      uses: actions/setup-dotnet@v3
+      uses: actions/setup-dotnet@v5
       with:
-        dotnet-version: 6.0.x
+        dotnet-version: 10.0.x
         
     - name: Restore dependencies
       run: dotnet restore KafkaFlow.Retry.sln
@@ -65,17 +65,46 @@ jobs:
     - name: Start MongoDB
       uses: supercharge/mongodb-github-action@1.6.0
       with:
-        mongodb-version: '4.4'
+        mongodb-version: '8.0'
         #mongodb-port: 27017 (default)
     
-    - name: Start Kafka 
-      uses: 280780363/kafka-action@v1.0
-      with:
-        kafka version: "3.4.0-debian-11-r15" # Optional, kafka version
-        zookeeper version: "3.8.1-debian-11-r18" # Optional, zookeeper version
-        kafka port: 9092 # Optional, kafka port. Connect using localhost:9092
-        zookeeper port: 2181 # Optional, zookeeper port
-        auto create topic: "true" # Optional, auto create kafka topic
+    - name: Start Kafka
+      run: |
+        docker run -d --name kafka-ci --hostname kafka-ci -p 9092:9092 \
+          -e KAFKA_NODE_ID=1 \
+          -e KAFKA_PROCESS_ROLES=broker,controller \
+          -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka-ci:29093 \
+          -e KAFKA_LISTENERS=CONTROLLER://:29093,PLAINTEXT_HOST://:9092,PLAINTEXT://:19092 \
+          -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT_HOST://localhost:9092,PLAINTEXT://kafka-ci:19092 \
+          -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,PLAINTEXT:PLAINTEXT \
+          -e KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT \
+          -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
+          -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
+          -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 \
+          -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 \
+          -e KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0 \
+          -e KAFKA_AUTO_CREATE_TOPICS_ENABLE=true \
+          -e CLUSTER_ID=4L6g3nShT-eMCtK--X86sw \
+          apache/kafka:3.9.1
+
+        for attempt in {1..30}; do
+          if timeout 10s docker exec kafka-ci /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1; then
+            echo "Kafka is ready"
+            exit 0
+          fi
+          sleep 2
+        done
+
+        docker logs kafka-ci
+        exit 1
 
     - name: Test
       run: dotnet test --no-build  -c Release --verbosity normal --collect:"XPlat Code Coverage" --results-directory:"../../coverage-outputs" -m:1 KafkaFlow.Retry.sln
+
+    - name: Test MongoDB driver compatibility
+      run: |
+        for version in 3.0.0 3.14.2; do
+          for representation in Standard CSharpLegacy JavaLegacy PythonLegacy; do
+            KAFKAFLOW_TEST_MONGODB_GUID_REPRESENTATION="$representation" dotnet test tests/KafkaFlow.Retry.IntegrationTests/KafkaFlow.Retry.IntegrationTests.csproj -c Release --filter FullyQualifiedName~MongoDbDriverCompatibilityTests -p:MongoDbDriverTestVersion="$version" || exit $?
+          done
+        done

@@ -46,7 +46,8 @@ public class Startup
                         ConnectionString = "mongodb://localhost:27017/SVC_KAFKA_FLOW_RETRY_DURABLE",
                         DatabaseName = "SVC_KAFKA_FLOW_RETRY_DURABLE",
                         RetryQueueCollectionName = "RetryQueues",
-                        RetryQueueItemCollectionName = "RetryQueueItems"
+                        RetryQueueItemCollectionName = "RetryQueueItems",
+                        GuidRepresentation = MongoDB.Bson.GuidRepresentation.CSharpLegacy
                     }
                 ).Result
         );

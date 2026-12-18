@@ -9,6 +9,7 @@ using KafkaFlow.Retry.Durable.Repository.Model;
 using KafkaFlow.Retry.MongoDb;
 using KafkaFlow.Retry.MongoDb.Adapters;
 using KafkaFlow.Retry.MongoDb.Model;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace KafkaFlow.Retry.IntegrationTests.Core.Storages.Repositories;
@@ -27,14 +28,11 @@ internal class MongoDbRepository : IRepository
         string connectionString,
         string dbName,
         string retryQueueCollectionName,
-        string retryQueueItemCollectionName)
+        string retryQueueItemCollectionName,
+        GuidRepresentation guidRepresentation)
     {
         _databaseName = dbName;
         _mongoClient = new MongoClient(connectionString);
-        _retryQueuesCollection =
-            _mongoClient.GetDatabase(dbName).GetCollection<RetryQueueDbo>(retryQueueCollectionName);
-        _retryQueueItemsCollection = _mongoClient.GetDatabase(dbName)
-            .GetCollection<RetryQueueItemDbo>(retryQueueItemCollectionName);
 
         var dataProviderCreationResult = new MongoDbDataProviderFactory().TryCreate(
             new MongoDbSettings
@@ -42,7 +40,8 @@ internal class MongoDbRepository : IRepository
                 ConnectionString = connectionString,
                 DatabaseName = dbName,
                 RetryQueueCollectionName = retryQueueCollectionName,
-                RetryQueueItemCollectionName = retryQueueItemCollectionName
+                RetryQueueItemCollectionName = retryQueueItemCollectionName,
+                GuidRepresentation = guidRepresentation
             });
 
         _queuesAdapter =
@@ -56,6 +55,10 @@ internal class MongoDbRepository : IRepository
             .True(dataProviderCreationResult.Message);
 
         RetryQueueDataProvider = dataProviderCreationResult.Result;
+        _retryQueuesCollection =
+            _mongoClient.GetDatabase(dbName).GetCollection<RetryQueueDbo>(retryQueueCollectionName);
+        _retryQueueItemsCollection = _mongoClient.GetDatabase(dbName)
+            .GetCollection<RetryQueueItemDbo>(retryQueueItemCollectionName);
     }
 
     public RepositoryType RepositoryType => RepositoryType.MongoDb;
