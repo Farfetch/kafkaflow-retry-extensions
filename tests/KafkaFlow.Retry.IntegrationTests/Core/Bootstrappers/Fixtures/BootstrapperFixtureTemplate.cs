@@ -52,7 +52,8 @@ public abstract class BootstrapperFixtureTemplate : IDisposable
         var repositories = new List<IRepository>
         {
             new MongoDbRepository(MongoDbSettings.ConnectionString, MongoDbSettings.DatabaseName,
-                MongoDbSettings.RetryQueueCollectionName, MongoDbSettings.RetryQueueItemCollectionName),
+                MongoDbSettings.RetryQueueCollectionName, MongoDbSettings.RetryQueueItemCollectionName,
+                MongoDB.Bson.GuidRepresentation.CSharpLegacy),
             new SqlServerRepository(SqlServerSettings.ConnectionString, SqlServerSettings.DatabaseName),
             new PostgresRepository(PostgresSettings.ConnectionString, PostgresSettings.DatabaseName)
         };

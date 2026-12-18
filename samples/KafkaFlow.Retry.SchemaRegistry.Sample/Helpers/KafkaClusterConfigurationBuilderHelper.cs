@@ -60,7 +60,8 @@ internal static class KafkaClusterConfigurationBuilderHelper
                                         mongoDbConnectionString,
                                         mongoDbDatabaseName,
                                         mongoDbRetryQueueCollectionName,
-                                        mongoDbRetryQueueItemCollectionName)
+                                        mongoDbRetryQueueItemCollectionName,
+                                        MongoDB.Bson.GuidRepresentation.CSharpLegacy)
                                     .WithRetryPlanBeforeRetryDurable(
                                         configure => configure
                                             .TryTimes(3)

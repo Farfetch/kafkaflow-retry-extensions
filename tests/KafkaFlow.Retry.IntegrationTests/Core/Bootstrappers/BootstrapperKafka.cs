@@ -110,7 +110,8 @@ internal static class BootstrapperKafka
                                         mongoDbConnectionString,
                                         mongoDbDatabaseName,
                                         mongoDbRetryQueueCollectionName,
-                                        mongoDbRetryQueueItemCollectionName)
+                                        mongoDbRetryQueueItemCollectionName,
+                                        MongoDB.Bson.GuidRepresentation.CSharpLegacy)
                                     .WithRetryPlanBeforeRetryDurable(
                                         configure => configure
                                             .TryTimes(3)
@@ -344,7 +345,8 @@ internal static class BootstrapperKafka
                                         mongoDbConnectionString,
                                         mongoDbDatabaseName,
                                         mongoDbRetryQueueCollectionName,
-                                        mongoDbRetryQueueItemCollectionName)
+                                        mongoDbRetryQueueItemCollectionName,
+                                        MongoDB.Bson.GuidRepresentation.CSharpLegacy)
                                     .WithRetryPlanBeforeRetryDurable(
                                         configure => configure
                                             .TryTimes(3)

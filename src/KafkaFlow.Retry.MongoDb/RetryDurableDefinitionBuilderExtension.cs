@@ -1,4 +1,6 @@
-﻿namespace KafkaFlow.Retry.MongoDb;
+﻿using MongoDB.Bson;
+
+namespace KafkaFlow.Retry.MongoDb;
 
 public static class RetryDurableDefinitionBuilderExtension
 {
@@ -7,7 +9,8 @@ public static class RetryDurableDefinitionBuilderExtension
         string connectionString,
         string databaseName,
         string mongoDbretryQueueCollectionName,
-        string mongoDbretryQueueItemCollectionName)
+        string mongoDbretryQueueItemCollectionName,
+        GuidRepresentation guidRepresentation)
     {
         var dataProviderCreation = new MongoDbDataProviderFactory()
             .TryCreate(
@@ -16,7 +19,8 @@ public static class RetryDurableDefinitionBuilderExtension
                     ConnectionString = connectionString,
                     DatabaseName = databaseName,
                     RetryQueueCollectionName = mongoDbretryQueueCollectionName,
-                    RetryQueueItemCollectionName = mongoDbretryQueueItemCollectionName
+                    RetryQueueItemCollectionName = mongoDbretryQueueItemCollectionName,
+                    GuidRepresentation = guidRepresentation
                 }
             );
 
