@@ -18,6 +18,9 @@ internal static class BootstrapperKafka
     private const int NumberOfPartitions = 6;
     private const int ReplicationFactor = 1;
 
+    // Keep messages and committed offsets isolated when a broker is reused between runs.
+    private static readonly string s_testRunSuffix = Guid.NewGuid().ToString("N");
+
     private static readonly string[] s_testTopics =
     {
         "test-kafka-flow-retry-retry-simple",
@@ -40,11 +43,13 @@ internal static class BootstrapperKafka
     {
         foreach (var topic in s_testTopics)
         {
-            cluster.CreateTopicIfNotExists(topic, NumberOfPartitions, ReplicationFactor);
+            cluster.CreateTopicIfNotExists(WithTestRunSuffix(topic), NumberOfPartitions, ReplicationFactor);
         }
 
         return cluster;
     }
+
+    private static string WithTestRunSuffix(string name) => $"{name}-{s_testRunSuffix}";
 
     internal static IClusterConfigurationBuilder SetupRetryDurableGuaranteeOrderedConsumptionMongoDbCluster(
         this IClusterConfigurationBuilder cluster,
@@ -56,18 +61,18 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetryDurableGuaranteeOrderedConsumptionMongoDbProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetryDurableTestMessage, NewtonsoftJsonSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db")
-                    .WithGroupId("test-consumer-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db"))
+                    .WithGroupId(WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<NewtonsoftJsonDeserializer>(typeof(RetryDurableTestMessage))
@@ -86,7 +91,7 @@ internal static class BootstrapperKafka
                                         configure => configure
                                             .Enabled(true)
                                             .WithRetryTopicName(
-                                                "test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db-retry")
+                                                WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-mongo-db-retry"))
                                             .WithRetryConsumerBufferSize(100)
                                             .WithRetryConsumerWorkersCount(10)
                                             .WithRetryConsumerStrategy(
@@ -136,19 +141,19 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetryDurableGuaranteeOrderedConsumptionSqlServerProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetryDurableTestMessage, NewtonsoftJsonSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server"))
                     .WithGroupId(
-                        "test-consumer-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server")
+                        WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<NewtonsoftJsonDeserializer>(typeof(RetryDurableTestMessage))
@@ -167,7 +172,7 @@ internal static class BootstrapperKafka
                                         configure => configure
                                             .Enabled(true)
                                             .WithRetryTopicName(
-                                                "test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server-retry")
+                                                WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-sql-server-retry"))
                                             .WithRetryConsumerBufferSize(100)
                                             .WithRetryConsumerWorkersCount(10)
                                             .WithRetryConsumerStrategy(
@@ -214,18 +219,18 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetryDurableGuaranteeOrderedConsumptionPostgresProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetryDurableTestMessage, NewtonsoftJsonSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres")
-                    .WithGroupId("test-consumer-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres"))
+                    .WithGroupId(WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<NewtonsoftJsonDeserializer>(typeof(RetryDurableTestMessage))
@@ -244,7 +249,7 @@ internal static class BootstrapperKafka
                                         configure => configure
                                             .Enabled(true)
                                             .WithRetryTopicName(
-                                                "test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres-retry")
+                                                WithTestRunSuffix("test-kafka-flow-retry-retry-durable-guarantee-ordered-consumption-postgres-retry"))
                                             .WithRetryConsumerBufferSize(100)
                                             .WithRetryConsumerWorkersCount(10)
                                             .WithRetryConsumerStrategy(
@@ -293,18 +298,18 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetryDurableLatestConsumptionMongoDbProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-durable-latest-consumption-mongo-db")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-mongo-db"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetryDurableTestMessage, NewtonsoftJsonSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-durable-latest-consumption-mongo-db")
-                    .WithGroupId("test-consumer-kafka-flow-retry-retry-durable-latest-consumption-mongo-db")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-mongo-db"))
+                    .WithGroupId(WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-durable-latest-consumption-mongo-db"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<NewtonsoftJsonDeserializer>(typeof(RetryDurableTestMessage))
@@ -323,7 +328,7 @@ internal static class BootstrapperKafka
                                         configure => configure
                                             .Enabled(true)
                                             .WithRetryTopicName(
-                                                "test-kafka-flow-retry-retry-durable-latest-consumption-mongo-db-retry")
+                                                WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-mongo-db-retry"))
                                             .WithRetryConsumerBufferSize(100)
                                             .WithRetryConsumerWorkersCount(10)
                                             .WithRetryConsumerStrategy(RetryConsumerStrategy.LatestConsumption)
@@ -371,18 +376,18 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetryDurableLatestConsumptionSqlServerProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-durable-latest-consumption-sql-server")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-sql-server"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetryDurableTestMessage, NewtonsoftJsonSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-durable-latest-consumption-sql-server")
-                    .WithGroupId("test-consumer-kafka-flow-retry-retry-durable-latest-consumption-sql-server")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-sql-server"))
+                    .WithGroupId(WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-durable-latest-consumption-sql-server"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<NewtonsoftJsonDeserializer>(typeof(RetryDurableTestMessage))
@@ -401,7 +406,7 @@ internal static class BootstrapperKafka
                                         configure => configure
                                             .Enabled(true)
                                             .WithRetryTopicName(
-                                                "test-kafka-flow-retry-retry-durable-latest-consumption-sql-server-retry")
+                                                WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-sql-server-retry"))
                                             .WithRetryConsumerBufferSize(100)
                                             .WithRetryConsumerWorkersCount(10)
                                             .WithRetryConsumerStrategy(RetryConsumerStrategy.LatestConsumption)
@@ -446,18 +451,18 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetryDurableLatestConsumptionPostgresProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-durable-latest-consumption-postgres")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-postgres"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetryDurableTestMessage, NewtonsoftJsonSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-durable-latest-consumption-postgres")
-                    .WithGroupId("test-consumer-kafka-flow-retry-retry-durable-latest-consumption-postgres")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-postgres"))
+                    .WithGroupId(WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-durable-latest-consumption-postgres"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<NewtonsoftJsonDeserializer>(typeof(RetryDurableTestMessage))
@@ -476,7 +481,7 @@ internal static class BootstrapperKafka
                                         configure => configure
                                             .Enabled(true)
                                             .WithRetryTopicName(
-                                                "test-kafka-flow-retry-retry-durable-latest-consumption-postgres-retry")
+                                                WithTestRunSuffix("test-kafka-flow-retry-retry-durable-latest-consumption-postgres-retry"))
                                             .WithRetryConsumerBufferSize(100)
                                             .WithRetryConsumerWorkersCount(10)
                                             .WithRetryConsumerStrategy(RetryConsumerStrategy.LatestConsumption)
@@ -518,18 +523,18 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetryForeverProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-forever")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-forever"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetryForeverTestMessage, ProtobufNetSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-forever")
-                    .WithGroupId("test-consumer-kafka-flow-retry-retry-forever")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-forever"))
+                    .WithGroupId(WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-forever"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<ProtobufNetDeserializer>(typeof(RetryForeverTestMessage))
@@ -550,18 +555,18 @@ internal static class BootstrapperKafka
         cluster
             .AddProducer<RetrySimpleProducer>(
                 producer => producer
-                    .DefaultTopic("test-kafka-flow-retry-retry-simple")
+                    .DefaultTopic(WithTestRunSuffix("test-kafka-flow-retry-retry-simple"))
                     .WithCompression(CompressionType.Gzip)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeSerializer<RetrySimpleTestMessage, NewtonsoftJsonSerializer>()))
             .AddConsumer(
                 consumer => consumer
-                    .Topic("test-kafka-flow-retry-retry-simple")
-                    .WithGroupId("test-consumer-kafka-flow-retry-retry-simple")
+                    .Topic(WithTestRunSuffix("test-kafka-flow-retry-retry-simple"))
+                    .WithGroupId(WithTestRunSuffix("test-consumer-kafka-flow-retry-retry-simple"))
                     .WithBufferSize(100)
                     .WithWorkersCount(10)
-                    .WithAutoOffsetReset(AutoOffsetReset.Latest)
+                    .WithAutoOffsetReset(AutoOffsetReset.Earliest)
                     .AddMiddlewares(
                         middlewares => middlewares
                             .AddSingleTypeDeserializer<NewtonsoftJsonDeserializer>(typeof(RetrySimpleTestMessage))
