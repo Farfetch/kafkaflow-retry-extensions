@@ -24,6 +24,13 @@ Install the package for the desired storage:
  - Postgres: [KafkaFlow.Retry.Postgres](https://www.nuget.org/packages/KafkaFlow.Retry.Postgres) 
  - MongoDb: [KafkaFlow.Retry.MongoDb](https://www.nuget.org/packages/KafkaFlow.Retry.MongoDb) 
 
+:::note MongoDB compatibility
+The MongoDB adapter targets .NET Standard 2.1 and requires MongoDB.Driver 3.0 or later. Validate compatibility before upgrading to a future major driver version.
+
+A GUID representation must be explicitly configured: `Standard`, `CSharpLegacy`, `JavaLegacy`, or `PythonLegacy`. New applications can choose `Standard`. Existing deployments must choose the representation already used by their retry collections; MongoDB.Driver 2.x used `CSharpLegacy` by default. Changing this setting does not migrate stored data.
+
+MongoDB class maps are process-wide. All retry providers in a process must use the same representation, and they must be configured before their document types are mapped. Conflicting configurations fail during provider creation. Once the class maps are registered, they remain in use even if a later database or index operation fails; changing the representation then requires a process restart.
+:::
 
 On the configuration, add the `RetryDurable` middleware extension method to your consumer middlewares to use it. 
 
@@ -132,13 +139,16 @@ On the configuration, define the access configuration to the MongoDb instance.
                 connectionString,
                 database,
                 retryQueueCollectionName,
-                retryQueueItemCollectionName)
+                retryQueueItemCollectionName,
+                MongoDB.Bson.GuidRepresentation.Standard)
             ...
     )
     ...
 )
 ```
 
+
+Choose the fifth argument to match the retry data. When constructing `MongoDbDataProviderFactory` directly, set `MongoDbSettings.GuidRepresentation` instead. Omitting it or choosing `Unspecified` fails provider creation.
 
 ## How to use SQL Server as a Provider
 
